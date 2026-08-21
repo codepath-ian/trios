@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F6F1E7;
+    --ink: #2B241E;
+    --ink-soft: #6B6155;
+    --line: #DCD3C2;
+    --tile: #FFFFFF;
+    --tile-hover: #EFE6D4;
+    --select: #2B241E;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px 60px;
+  }
+
+  .wrap { width: 100%; max-width: 620px; }
+
+  header { text-align: center; margin-bottom: 8px; }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 700;
+    font-size: 52px;
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1;
+  }
+
+  h1 span { color: #B85C38; font-style: italic; font-weight: 400; }
+
+  .subtitle { color: var(--ink-soft); font-size: 13px; margin-top: 10px; letter-spacing: 0.02em; }
+
+  .round-label {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 14px;
+  }
+
+  .rule { border: none; border-top: 1px solid var(--line); margin: 22px 0 20px; }
+
+  .bottom-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    align-items: stretch;
+  }
+
+  .message-board {
+    flex: 3 1 0;
+    background: var(--tile);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    min-height: 20px;
+  }
+
+  .score-top-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+  }
+
+  .score-board {
+    flex: 0 0 25%;
+    position: relative;
+    background: var(--tile);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-board .label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .score-board .value {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 22px;
+  }
+
+  .score-pop {
+    position: absolute;
+    top: 0;
+    right: 12px;
+    color: #C0392B;
+    font-weight: 700;
+    font-size: 28px;
+    pointer-events: none;
+    animation: popFade 1.6s ease forwards;
+  }
+
+  @keyframes popFade {
+    0% { opacity: 1; transform: translateY(0); }
+    60% { opacity: 1; transform: translateY(-10px); }
+    100% { opacity: 0; transform: translateY(-22px); }
+  }
+
+  #solved-area { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+
+  .solved-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 10px;
+    color: #fff;
+  }
+
+  .solved-row .cat-label {
+    grid-column: 1 / -1;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 15px;
+    margin-bottom: 4px;
+    opacity: 0.95;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .solved-row .cat-label .pts {
+    font-family: 'Space Mono', monospace;
+    font-style: normal;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .solved-row .word { font-weight: 700; font-size: 14px; text-align: center; letter-spacing: 0.03em; }
+
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .tile {
+    background: var(--tile);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 6px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  }
+
+  .tile:hover { background: var(--tile-hover); }
+
+  .tile.selected {
+    background: var(--select);
+    color: var(--paper);
+    border-color: var(--select);
+    transform: translateY(-2px);
+  }
+
+  .tile.shake { animation: shake 0.4s ease; }
+
+  .tile.wrong {
+    background: #F6D3CE;
+    color: #8C2F22;
+    border-color: #E0998A;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .controls { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; }
+
+  button.action {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  button.action:hover { background: var(--ink); color: var(--paper); }
+  button.action:disabled { opacity: 0.35; cursor: default; }
+  button.action:disabled:hover { background: transparent; color: var(--ink); }
+
+  .lives { display: flex; gap: 6px; }
+  .pip { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .pip.spent { background: var(--line); }
+
+  #end-banner {
+    display: none;
+    text-align: center;
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1.5px dashed var(--line);
+  }
+
+  #end-banner h2 { font-family: 'Fraunces', serif; font-size: 26px; margin: 0 0 6px; }
+  #end-banner p { color: var(--ink-soft); font-size: 13px; margin: 0 0 14px; }
+
+  .end-game-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+  }
+
+  button.action.danger {
+    background: #B3261E;
+    border-color: #B3261E;
+    color: var(--paper);
+    font-size: 14px;
+    padding: 15px 34px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  button.action.danger:hover {
+    background: #8A1D17;
+    border-color: #8A1D17;
+    color: var(--paper);
+  }
+
+  #end-game-panel {
+    display: none;
+  }
+
+  #end-game-panel h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    text-align: center;
+    margin: 0 0 20px;
+  }
+
+  .tally-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    align-items: center;
+  }
+
+  .tally-row.header {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 700;
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .tally-row .sub {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+
+  .tally-row .num { text-align: right; font-weight: 700; }
+
+  .tally-row.total {
+    border-bottom: none;
+    border-top: 1.5px solid var(--ink);
+    margin-top: 6px;
+    padding-top: 14px;
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+  }
+
+  .tally-row.total .num { font-size: 20px; }
+
+  @media (max-width: 420px) {
+    h1 { font-size: 38px; }
+    .tile { font-size: 12px; padding: 16px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tr<span>i</span>os</h1>
+    <div class="subtitle">Find five groups of three. Harder tiers are worth more.</div>
+    <div class="round-label" id="round-label">Round 1 of 6</div>
+  </header>
+  <div id="game-area">
+    <hr class="rule">
+
+    <div class="score-top-row">
+      <div class="message-board" id="message"></div>
+      <div class="score-board">
+        <div class="label">Score</div>
+        <div class="value"><span id="score-value">0</span> pts</div>
+      </div>
+    </div>
+
+    <div id="solved-area"></div>
+    <div id="grid"></div>
+
+    <div class="controls">
+      <button class="action" id="shuffle-btn">Shuffle</button>
+      <div class="lives" id="lives"></div>
+      <button class="action" id="submit-btn" disabled>Submit</button>
+    </div>
+
+    <div id="end-banner">
+      <h2 id="end-title"></h2>
+      <p id="end-sub"></p>
+    </div>
+
+    <div class="end-game-row">
+      <button class="action danger" id="end-game-btn">End Game</button>
+    </div>
+  </div>
+
+  <div id="end-game-panel">
+    <h2>Final tally</h2>
+    <div class="tally-row header">
+      <div>Round</div>
+      <div class="num">Earned</div>
+      <div class="num">Penalty</div>
+      <div class="num">Net</div>
+    </div>
+    <div id="tally-rows"></div>
+    <div class="tally-row total" id="tally-total-row">
+      <div>Total</div>
+      <div class="num"></div>
+      <div class="num"></div>
+      <div class="num" id="tally-total-value"></div>
+    </div>
+    <div class="end-game-row">
+      <button class="action" id="restart-all-btn">Restart game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TIER_POINTS = [1, 3, 5, 7, 9];
+  const PERFECT_BONUS = 3;
+  const MISS_PENALTY = 2;
+  const MAX_MISTAKES = 4;
+
+  // Puzzle data is stored scrambled (reversed base64) so it is not
+  // readable as plain text in view-source. It is decoded once at load.
+  const _DATA = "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";
+  function _decodePuzzles(s) {
+    const b64 = s.split("").reverse().join("");
+    return JSON.parse(atob(b64));
+  }
+  const PUZZLES = _decodePuzzles(_DATA);
+
+  let roundIndex = 0;
+  let CATEGORIES = [];
+  let words = [];
+  let selected = [];
+  let wrongWords = [];
+  let locked = false;
+  let solved = [];
+  let mistakes = 0;
+  let over = false;
+  let score = 0;
+  let roundPoints = 0;
+  let roundHistory = [];
+  let autoAdvanceTimer = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function loadRound(idx) {
+    roundIndex = ((idx % PUZZLES.length) + PUZZLES.length) % PUZZLES.length;
+    CATEGORIES = PUZZLES[roundIndex].categories.map((c, i) => ({
+      ...c,
+      tier: i + 1,
+      points: TIER_POINTS[i],
+    }));
+    words = shuffle(CATEGORIES.flatMap(c => c.words));
+    selected = [];
+    wrongWords = [];
+    locked = false;
+    solved = [];
+    mistakes = 0;
+    over = false;
+    roundPoints = 0;
+    document.getElementById("end-banner").style.display = "none";
+    document.getElementById("message").textContent = "";
+    document.getElementById("round-label").textContent =
+      PUZZLES[roundIndex].title + " of " + PUZZLES.length;
+    renderLives();
+    renderScore();
+    render();
+  }
+
+  function categoryOf(word) {
+    return CATEGORIES.find(c => c.words.includes(word));
+  }
+
+  function toggle(word) {
+    if (over || locked) return;
+    if (solved.some(s => s.words.includes(word))) return;
+    if (selected.includes(word)) {
+      selected = selected.filter(w => w !== word);
+    } else {
+      if (selected.length >= 3) return;
+      selected.push(word);
+    }
+    render();
+  }
+
+  function submit() {
+    if (selected.length !== 3 || over || locked) return;
+    const cat = categoryOf(selected[0]);
+    const isMatch = cat.words.every(w => selected.includes(w));
+
+    if (isMatch) {
+      solved.push(cat);
+      words = words.filter(w => !cat.words.includes(w));
+      selected = [];
+      score += cat.points;
+      roundPoints += cat.points;
+      renderScore();
+      showScorePop(cat.points);
+
+      if (solved.length === CATEGORIES.length) {
+        score += PERFECT_BONUS;
+        roundPoints += PERFECT_BONUS;
+        renderScore();
+        setTimeout(() => showScorePop(PERFECT_BONUS), 300);
+        endGame(true);
+      } else {
+        setMessage(pickPraise() + " +" + cat.points + " pt" + (cat.points === 1 ? "" : "s") + ".");
+      }
+      render();
+    } else {
+      mistakes++;
+      renderLives();
+      wrongWords = [...selected];
+      locked = true;
+      setMessage("Not quite&#8212;try again.");
+      render();
+      setTimeout(() => {
+        wrongWords = [];
+        selected = [];
+        locked = false;
+        if (mistakes >= MAX_MISTAKES) {
+          endGame(false);
+        } else {
+          render();
+        }
+      }, 500);
+    }
+  }
+
+  function pickPraise() {
+    const lines = ["Nice.", "Got it.", "Correct.", "Trio found."];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+
+  function setMessage(html) {
+    document.getElementById("message").innerHTML = html;
+  }
+
+  function endGame(won) {
+    over = true;
+    const banner = document.getElementById("end-banner");
+    const title = document.getElementById("end-title");
+    const sub = document.getElementById("end-sub");
+    const isLastRound = roundIndex === PUZZLES.length - 1;
+    if (won) {
+      title.textContent = "Solved it.";
+      sub.textContent = "All five trios, plus a +" + PERFECT_BONUS + " pt clean-sweep bonus."
+        + (isLastRound ? " That's the final round&#8212;tallying up." : " Next round starts shortly.");
+      roundHistory.push({ title: PUZZLES[roundIndex].title, earned: roundPoints, penalty: 0, status: "solved" });
+    } else {
+      score = Math.max(0, score - MISS_PENALTY);
+      renderScore();
+      title.textContent = "Out of guesses.";
+      sub.textContent = "You keep what you earned, minus a " + MISS_PENALTY + " pt penalty for missing the round."
+        + (isLastRound ? " That's the final round&#8212;tallying up." : " Next round starts shortly.");
+      roundHistory.push({ title: PUZZLES[roundIndex].title, earned: roundPoints, penalty: MISS_PENALTY, status: "missed" });
+      CATEGORIES.forEach(c => { if (!solved.includes(c)) solved.push(c); });
+      words = [];
+    }
+    banner.style.display = "block";
+    render();
+
+    autoAdvanceTimer = setTimeout(() => {
+      autoAdvanceTimer = null;
+      if (isLastRound) {
+        endTheGame();
+      } else {
+        loadRound(roundIndex + 1);
+      }
+    }, 2200);
+  }
+
+  function renderLives() {
+    const el = document.getElementById("lives");
+    el.innerHTML = "";
+    for (let i = 0; i < MAX_MISTAKES; i++) {
+      const pip = document.createElement("div");
+      pip.className = "pip" + (i < mistakes ? " spent" : "");
+      el.appendChild(pip);
+    }
+  }
+
+  function renderScore() {
+    document.getElementById("score-value").textContent = score;
+  }
+
+  function showScorePop(points) {
+    const board = document.querySelector(".score-board");
+    const pop = document.createElement("div");
+    pop.className = "score-pop";
+    pop.textContent = "+" + points;
+    board.appendChild(pop);
+    setTimeout(() => pop.remove(), 1600);
+  }
+
+  function render() {
+    const solvedArea = document.getElementById("solved-area");
+    solvedArea.innerHTML = "";
+    solved.forEach(cat => {
+      const row = document.createElement("div");
+      row.className = "solved-row";
+      row.style.background = cat.color;
+
+      const label = document.createElement("div");
+      label.className = "cat-label";
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = cat.name;
+      const ptsSpan = document.createElement("span");
+      ptsSpan.className = "pts";
+      ptsSpan.textContent = "T" + cat.tier + " · " + cat.points + "pt";
+      label.appendChild(nameSpan);
+      label.appendChild(ptsSpan);
+      row.appendChild(label);
+
+      cat.words.forEach(w => {
+        const word = document.createElement("div");
+        word.className = "word";
+        word.textContent = w;
+        row.appendChild(word);
+      });
+      solvedArea.appendChild(row);
+    });
+
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    words.forEach(w => {
+      const tile = document.createElement("div");
+      let cls = "tile";
+      if (wrongWords.includes(w)) {
+        cls += " wrong shake";
+      } else if (selected.includes(w)) {
+        cls += " selected";
+      }
+      tile.className = cls;
+      tile.textContent = w;
+      tile.addEventListener("click", () => toggle(w));
+      grid.appendChild(tile);
+    });
+
+    document.getElementById("submit-btn").disabled = selected.length !== 3 || over || locked;
+  }
+
+  function renderTally() {
+    const rows = document.getElementById("tally-rows");
+    rows.innerHTML = "";
+    roundHistory.forEach(entry => {
+      const row = document.createElement("div");
+      row.className = "tally-row";
+      const net = entry.earned - entry.penalty;
+
+      const name = document.createElement("div");
+      name.textContent = entry.title;
+      const sub = document.createElement("span");
+      sub.className = "sub";
+      sub.textContent = entry.status === "solved" ? "solved"
+        : entry.status === "missed" ? "missed"
+        : "in progress";
+      name.appendChild(sub);
+
+      const earned = document.createElement("div");
+      earned.className = "num";
+      earned.textContent = "+" + entry.earned;
+
+      const penalty = document.createElement("div");
+      penalty.className = "num";
+      penalty.innerHTML = entry.penalty > 0 ? "&minus;" + entry.penalty : "&mdash;";
+
+      const netEl = document.createElement("div");
+      netEl.className = "num";
+      netEl.textContent = net;
+
+      row.appendChild(name);
+      row.appendChild(earned);
+      row.appendChild(penalty);
+      row.appendChild(netEl);
+      rows.appendChild(row);
+    });
+    document.getElementById("tally-total-value").textContent = score + " pts";
+  }
+
+  function endTheGame() {
+    if (autoAdvanceTimer) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+    if (!over) {
+      roundHistory.push({ title: PUZZLES[roundIndex].title, earned: roundPoints, penalty: 0, status: "in-progress" });
+    }
+    renderTally();
+    document.getElementById("game-area").style.display = "none";
+    document.getElementById("end-game-panel").style.display = "block";
+  }
+
+  function restartWholeGame() {
+    score = 0;
+    roundHistory = [];
+    document.getElementById("end-game-panel").style.display = "none";
+    document.getElementById("game-area").style.display = "block";
+    loadRound(0);
+  }
+
+  document.getElementById("submit-btn").addEventListener("click", submit);
+  document.getElementById("shuffle-btn").addEventListener("click", () => { words = shuffle(words); render(); });
+  document.getElementById("end-game-btn").addEventListener("click", endTheGame);
+  document.getElementById("restart-all-btn").addEventListener("click", restartWholeGame);
+
+  loadRound(0);
+</script>
+</body>
+</html>
