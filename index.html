@@ -311,14 +311,95 @@
     h1 { font-size: 38px; }
     .tile { font-size: 12px; padding: 16px 4px; }
   }
+
+  #yep-badge {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    z-index: 500;
+  }
+
+  #intro-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  #intro-overlay .intro-card {
+    width: 100%;
+    max-width: 440px;
+    text-align: center;
+  }
+
+  #intro-overlay .intro-blurb {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    margin: 20px 0 26px;
+    text-align: left;
+    background: var(--tile);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  #intro-overlay .intro-blurb b { color: var(--ink); }
+
+  #team-name-input {
+    width: 100%;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 12px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: var(--tile);
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  #team-name-input:focus { outline: none; background: var(--tile-hover); }
+
+  #start-game-btn { width: 100%; }
+
+  .team-name-display {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 6px;
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="yep-badge">YEP 2026</div>
+<div id="intro-overlay">
+  <div class="intro-card">
+    <h1>Tr<span>i</span>os</h1>
+    <div class="subtitle">A word-grouping game for teams.</div>
+    <div class="intro-blurb">
+      Each round lays out <b>15 tiles</b> that sort into <b>five groups of three</b>. Harder groups are worth more &mdash; <b>1 to 9 points</b> each, plus a <b>+3</b> bonus for solving all five. Four wrong guesses ends the round, but you keep every point you've already earned. Twenty rounds, same puzzle for every team.
+    </div>
+    <input type="text" id="team-name-input" placeholder="Enter your team name" maxlength="40" autocomplete="off">
+    <button class="action" id="start-game-btn">Start</button>
+  </div>
+</div>
+<div class="wrap" id="wrap" style="display:none;">
   <header>
     <h1>Tr<span>i</span>os</h1>
     <div class="subtitle">Find five groups of three. Harder tiers are worth more.</div>
     <div class="round-label" id="round-label">Round 1 of 6</div>
+    <div class="team-name-display" id="team-name-display"></div>
   </header>
   <div id="game-area">
     <hr class="rule">
@@ -719,7 +800,21 @@
     }
   });
 
-  loadRound(0);
+  let teamName = "";
+
+  function startGame() {
+    const input = document.getElementById("team-name-input");
+    teamName = input.value.trim() || "Unnamed Team";
+    document.getElementById("team-name-display").textContent = teamName;
+    document.getElementById("intro-overlay").style.display = "none";
+    document.getElementById("wrap").style.display = "block";
+    loadRound(0);
+  }
+
+  document.getElementById("start-game-btn").addEventListener("click", startGame);
+  document.getElementById("team-name-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") startGame();
+  });
 </script>
 </body>
 </html>
