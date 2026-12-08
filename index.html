@@ -343,6 +343,9 @@
     <div id="end-banner">
       <h2 id="end-title"></h2>
       <p id="end-sub"></p>
+      <div class="end-game-row" id="lose-next-row" style="display: none;">
+        <button class="action" id="lose-next-btn">Next round &#8594;</button>
+      </div>
     </div>
 
     <div class="end-game-row">
@@ -400,6 +403,29 @@
   let roundHistory = [];
   let autoAdvanceTimer = null;
 
+  // Deterministic shuffle: every team, every time, sees the exact same tile
+  // layout for a given round. The seed is derived from the round number, not
+  // the clock or Math.random(), so there is nothing left to chance.
+  function seededShuffle(arr, seed) {
+    let s = seed >>> 0;
+    function rand() {
+      s = (s + 0x6D2B79F5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Plain random shuffle for the on-screen "Shuffle" button. This only
+  // rearranges tiles on the clicking team's own view after the round has
+  // already loaded with the identical seeded layout everyone else got, so
+  // it doesn't affect fairness between teams.
   function shuffle(arr) {
     const a = [...arr];
     for (let i = a.length - 1; i > 0; i--) {
@@ -416,7 +442,7 @@
       tier: i + 1,
       points: TIER_POINTS[i],
     }));
-    words = shuffle(CATEGORIES.flatMap(c => c.words));
+    words = seededShuffle(CATEGORIES.flatMap(c => c.words), roundIndex + 1);
     selected = [];
     wrongWords = [];
     locked = false;
@@ -507,24 +533,35 @@
     const banner = document.getElementById("end-banner");
     const title = document.getElementById("end-title");
     const sub = document.getElementById("end-sub");
+    const loseNextRow = document.getElementById("lose-next-row");
+    const loseNextBtn = document.getElementById("lose-next-btn");
     const isLastRound = roundIndex === PUZZLES.length - 1;
+    loseNextRow.style.display = "none";
+
     if (won) {
       title.textContent = "Solved it.";
       sub.textContent = "All five trios, plus a +" + PERFECT_BONUS + " pt clean-sweep bonus."
-        + (isLastRound ? " That's the final round&#8212;tallying up." : " Next round starts shortly.");
+        + (isLastRound ? " That's the final round—tallying up." : " Next round starts shortly.");
       roundHistory.push({ title: PUZZLES[roundIndex].title, earned: roundPoints, penalty: 0, status: "solved" });
     } else {
       score = Math.max(0, score - MISS_PENALTY);
       renderScore();
       title.textContent = "Out of guesses.";
-      sub.textContent = "You keep what you earned, minus a " + MISS_PENALTY + " pt penalty for missing the round."
-        + (isLastRound ? " That's the final round&#8212;tallying up." : " Next round starts shortly.");
+      sub.textContent = "You keep what you earned, minus a " + MISS_PENALTY + " pt penalty for missing the round. Here's how it broke down—take your time reviewing it.";
       roundHistory.push({ title: PUZZLES[roundIndex].title, earned: roundPoints, penalty: MISS_PENALTY, status: "missed" });
       CATEGORIES.forEach(c => { if (!solved.includes(c)) solved.push(c); });
       words = [];
     }
     banner.style.display = "block";
     render();
+
+    if (!won) {
+      // No auto-advance on a loss: let the team linger and check the
+      // revealed answers, then move on only when they choose to.
+      loseNextBtn.textContent = isLastRound ? "See final tally →" : "Next round →";
+      loseNextRow.style.display = "flex";
+      return;
+    }
 
     autoAdvanceTimer = setTimeout(() => {
       autoAdvanceTimer = null;
@@ -666,9 +703,21 @@
   }
 
   document.getElementById("submit-btn").addEventListener("click", submit);
-  document.getElementById("shuffle-btn").addEventListener("click", () => { words = shuffle(words); render(); });
+  document.getElementById("shuffle-btn").addEventListener("click", () => {
+    if (over || locked) return;
+    words = shuffle(words);
+    render();
+  });
   document.getElementById("end-game-btn").addEventListener("click", endTheGame);
   document.getElementById("restart-all-btn").addEventListener("click", restartWholeGame);
+  document.getElementById("lose-next-btn").addEventListener("click", () => {
+    const isLastRound = roundIndex === PUZZLES.length - 1;
+    if (isLastRound) {
+      endTheGame();
+    } else {
+      loadRound(roundIndex + 1);
+    }
+  });
 
   loadRound(0);
 </script>
